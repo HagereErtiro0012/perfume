@@ -1,0 +1,193 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Our Perfumes - Perfume Store</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+
+    <style>
+        body {
+            background: #fff8f5;
+            margin: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        header {
+            background: #8b3159;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            margin: 0 12px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 15px;
+        }
+
+        h2 {
+            color: #8b3159;
+            text-align: center;
+        }
+
+        #productList {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 25px;
+        }
+
+        .product-card {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+            box-shadow: 0 3px 12px rgba(0,0,0,.1);
+        }
+
+        .product-card img {
+            width: 100%;
+            height: 230px;
+            object-fit: contain;
+            border-radius: 8px;
+        }
+
+        .product-card h3 {
+            color: #8b3159;
+        }
+
+        .product-card p {
+            margin: 8px 0;
+        }
+
+        .product-card select {
+            padding: 9px;
+            width: 100%;
+            margin: 10px 0;
+        }
+
+        .order-btn {
+            display: inline-block;
+            background: #8b3159;
+            color: white;
+            padding: 11px 20px;
+            border-radius: 7px;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+        }
+
+        .order-btn:hover {
+            background: #64213f;
+        }
+
+        #message {
+            text-align: center;
+            padding: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>PERFUME STORE</h1>
+    <nav>
+        <a href="index.html">Home</a>
+        <a href="products.html">Products</a>
+        <a href="order.html">Order</a>
+    </nav>
+</header>
+
+<div class="container">
+    <h2>🌸 Discover Our Perfumes</h2>
+    <p id="message">Loading perfumes...</p>
+    <div id="productList"></div>
+</div>
+
+<script>
+const productList = document.getElementById("productList");
+const message = document.getElementById("message");
+
+async function loadProducts() {
+    try {
+        const response = await fetch("/api/products");
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || "Could not load products.");
+        }
+
+        productList.innerHTML = "";
+
+        if (result.products.length === 0) {
+            message.textContent = "No perfumes available yet.";
+            return;
+        }
+
+        message.textContent = "";
+
+        result.products.forEach(product => {
+            const card = document.createElement("div");
+            card.className = "product-card";
+
+            const image = document.createElement("img");
+            image.src = product.image.startsWith("/")
+                ? product.image
+                : "/" + product.image;
+            image.alt = product.product_name;
+            image.onerror = () => {
+                image.alt = "Product image unavailable";
+            };
+
+            const name = document.createElement("h3");
+            name.textContent = product.product_name;
+
+            const category = document.createElement("p");
+            category.textContent = product.category;
+
+            const prices = document.createElement("select");
+            prices.innerHTML = `
+                <option value="${product.price30}">30 ML - ${product.price30} ETB</option>
+                <option value="${product.price50}">50 ML - ${product.price50} ETB</option>
+                <option value="${product.price100}">100 ML - ${product.price100} ETB</option>
+            `;
+
+            const button = document.createElement("button");
+            button.className = "order-btn";
+            button.textContent = "Order Now";
+
+            button.addEventListener("click", () => {
+                const size = prices.selectedIndex === 0 ? "30 ML"
+                    : prices.selectedIndex === 1 ? "50 ML" : "100 ML";
+
+                const params = new URLSearchParams({
+                    perfume: product.product_name,
+                    size: size,
+                    price: prices.value
+                });
+
+                window.location.href = "order.html?" + params.toString();
+            });
+
+            card.append(image, name, category, prices, button);
+            productList.appendChild(card);
+        });
+
+    } catch (error) {
+        message.textContent = "Error loading perfumes: " + error.message;
+    }
+}
+
+loadProducts();
+</script>
+
+</body>
+</html>
